@@ -1,93 +1,113 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import Header from "./components/Header";
+import TodoInput from "./components/TodoInput";
+import TodoList from "./components/TodoList";
 
-function App(){
-const [text,setText]=useState("");
-const [tasks, setTasks] = useState(() => {
-  const saved = localStorage.getItem("tasks");
-  return saved ? JSON.parse(saved) : [];
-});
-const [info, setInfo] = useState("");
-const pendingCount = tasks.filter((task) => task.status === "pending").length;
-const [openId, setOpenId] = useState(null);
+function App() {
+  const [text, setText] = useState("");
+  const [info, setInfo] = useState("");
 
+  const [tasks, setTasks] = useState(() => {
+    const saved = localStorage.getItem("tasks");
+    return saved ? JSON.parse(saved) : [];
+  });
 
-  function addTask(){
-    if (text === "") return;
-     const newTask = {
-    id: Date.now(),   
-    title: text,      
-    info: info,      
-    status: "pending" 
-  };
-    setTasks([...tasks,newTask]);
+  const [openId, setOpenId] = useState(null);
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem("theme") === "dark";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+  }, [tasks]);
+
+  useEffect(() => {
+    localStorage.setItem("theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
+
+  function addTask() {
+    if (text.trim() === "") return;
+
+    const newTask = {
+      id: Date.now(),
+      text,
+      info,
+      completed: false
+    };
+
+    setTasks([...tasks, newTask]);
     setText("");
     setInfo("");
   }
 
-  function deleteTask(id){
-    setTasks(tasks.filter((task)=>task.id!==id))
+  function deleteTask(id) {
+    setTasks(tasks.filter(task => task.id !== id));
+    if (openId === id) setOpenId(null);
   }
 
-  useEffect(() => {
-  localStorage.setItem("tasks", JSON.stringify(tasks));
-}, [tasks]);
+  function toggleTask(id) {
+    setTasks(
+      tasks.map(task =>
+        task.id === id
+          ? { ...task, completed: !task.completed }
+          : task
+      )
+    );
+  }
 
-  function toggleStatus(id) {
-  setTasks(
-    tasks.map((task) =>
-      task.id === id
-        ? { ...task, status: task.status === "pending" ? "completed" : "pending" }
-        : task
-    )
-  );
+  function toggleInfo(id) {
+    setOpenId(openId === id ? null : id);
+  }
+
+  const pendingCount = tasks.filter(task => !task.completed).length;
+
+  const [quote, setQuote] = useState(""); 
+  function fetchQuote() {
+  fetch("https://api.quotable.io/random")
+    .then(res => res.json())
+    .then(data => setQuote(`"${data.content}" — ${data.author}`))
+    .catch(() => setQuote("Could not fetch quote."));
 }
 
 
   return (
-  <div>
-    <h1>To Do MiniApp</h1>
-    <p>Pending tasks: {pendingCount}</p>
-    <input
-     value={text}
-     onChange={(e)=>setText(e.target.value)
-     }
-     />
-    <input
-     placeholder="Task info"
-     value={info}
-     onChange={(e) => setInfo(e.target.value)}
-     />
+    <div className={darkMode ? "app dark" : "app light"}>
 
-     <button onClick={addTask}>Add</button>
+      <Header pendingCount={pendingCount} />
 
-<ul>
-  {tasks.map((task)=>(
-    <li key={task.id}>
-       <span
-    style={{
-      textDecoration: task.status === "completed" ? "line-through" : "none"
-    }}
-    >
-      {task.title}
-      </span>
-      <button onClick={() => toggleStatus(task.id)}>
-       {task.status === "pending" ? "✔" : "↩"}
+      <button onClick={fetchQuote} style={{ margin: "10px" }}>
+      Show Motivation
       </button>
-      <button onClick={() =>
-      setOpenId(openId === task.id ? null : task.id)
-      }>
-      Info
-      </button>
-      <button onClick={()=>deleteTask(task.id)}>❌</button>
-      {openId === task.id && <p>{task.info}</p>}
+            {quote && (
+            <p style={{ fontStyle: "italic", marginTop: "5px", maxWidth: "600px", textAlign: "center" }}>
+             {quote}
+            </p>
+            )}
 
-      </li>
-  ))}
-</ul>
-  </div>
-  )
+      <TodoInput
+        text={text}
+        info={info}
+        setText={setText}
+        setInfo={setInfo}
+        addTask={addTask}
+      />
+
+      <button
+        style={{ margin: "10px" }}
+        onClick={() => setDarkMode(!darkMode)}
+      >
+        {darkMode ? "☀ Light Mode" : "🌙 Dark Mode"}
+      </button>
+
+      <TodoList
+        tasks={tasks}
+        deleteTask={deleteTask}
+        toggleTask={toggleTask}
+        openId={openId}
+        toggleInfo={toggleInfo}
+      />
+    </div>
+  );
 }
-
-
 
 export default App;
