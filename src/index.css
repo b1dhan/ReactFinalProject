@@ -27,7 +27,7 @@ html, body, #root {
   color: #e2e8f0;
 }
 
-/* Fixed Navbar */
+
 .navbar {
   position: fixed;
   top: 0;
@@ -157,7 +157,7 @@ html, body, #root {
   transform: scale(1.05);
 }
 
-/* Main Content */
+
 .main-content {
   flex: 1;
   padding-top: 84px;
